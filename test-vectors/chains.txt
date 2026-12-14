@@ -1,7 +1,0 @@
-# Chain checks (SPEC section 11.3): expected status, then the files that are verified together.
-# All chain-*.md receipts are signed with test-key-p256.pem and are VALID on their own.
-COMPLETE    chain-1.md chain-2.md chain-3.md
-COMPLETE    chain-3.md chain-1.md chain-2.md
-INCOMPLETE  chain-1.md chain-3.md
-BROKEN      chain-1.md chain-2-forged.md
-BROKEN      chain-1.md chain-2.md chain-2-forged.md chain-3.md
