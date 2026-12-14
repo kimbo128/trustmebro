@@ -44,8 +44,6 @@ In the commands below, `<dir>` is the directory containing this SKILL.md.
 - **Several messages or the whole chat:** not supported, on purpose. Copying many messages by retyping them cannot be
   proven exact, and long chats get summarized. Say so briefly and offer to sign the last answer. If the user wants every
   answer signed from now on, sign each answer on its own when you write it.
-- **Text you did not write** (pasted by the user, from another AI, a web page): sign it only if the user insists, with
-  `<model>` set to what the user says produced it, or `unknown`. Never with your own model name.
 - **Not on the user's computer:** if you run in a hosted sandbox (e.g. a web chat with code execution), say before
   signing that the key is a throwaway key on that server, so the receipt only shows the text is unchanged since signing,
   not who signed it.
