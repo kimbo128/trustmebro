@@ -13,6 +13,7 @@
 <p align="center">
   <a href="https://kimbo128.github.io/trustmebro/"><strong>Check a receipt</strong></a> ·
   <a href="#install">Install the skill</a> ·
+  <a href="docs/FAQ.md">FAQ</a> ·
   <a href="SPEC.md">Specification</a> ·
   <a href="test-vectors/">Test vectors</a>
 </p>
@@ -23,6 +24,10 @@
   <img alt="Format: AISIG v1 draft" src="https://img.shields.io/badge/format-AISIG%20v1%20draft-b06000">
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-14a3a3">
   <img alt="Bro: certified" src="https://img.shields.io/badge/bro-cryptographically%20certified-137333">
+</p>
+
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Demo: the AI answers, the user asks 'trust me bro?', the AI replies with a signed receipt, the verifier says 'Legit, bro', and after editing one word it says 'Somebody edited this, bro'" width="720">
 </p>
 
 ---
@@ -145,6 +150,8 @@ Big claims, honest fine print. A real bro tells you his limits.
 
 **Who owns a key** is your call: compare the fingerprint with the one the signer gave you, or use certificates from your
 organization's PKI. There is no central registry, no company in the middle and nothing to shut down.
+
+More questions, like *"Can't I just fake the time?"*: see the [FAQ](docs/FAQ.md).
 
 ## Under the hood: AISIG
 
