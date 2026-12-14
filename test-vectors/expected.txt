@@ -8,3 +8,7 @@ invalid.md          INVALID
 malformed.md        MALFORMED
 malformed-pubkey.md MALFORMED
 receipt-only.md     ALTERED
+chain-1.md          VALID
+chain-2.md          VALID
+chain-3.md          VALID
+chain-2-forged.md   VALID

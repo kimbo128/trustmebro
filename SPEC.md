@@ -136,8 +136,8 @@ When the output is a file that cannot carry a text block, such as a PDF, an imag
 | `purpose` | no | Meaning or intended use of the output, e.g. `draft`, `analysis`, `review`, `approval`. |
 | `prompt-sha256` | no | SHA-256 of the normalized prompt or question (§5), 64 lowercase hex characters. |
 | `source` | no, repeatable | A document the output relies on: `<sha256-hex> <name>`. The hash is over the document's raw bytes. |
-| `seq` | no | Sequence number of this receipt among all receipts made with the same key: decimal, no leading zeros. |
-| `prev` | no | SHA-256 of the signing input (§6) of the previous receipt made with the same key, 64 lowercase hex characters. |
+| `seq` | no | Position of this receipt in its key's chain (§11.2): decimal, starting at 1, no leading zeros. |
+| `prev` | with `seq` > 1 | SHA-256 of the signing input (§6) of the previous receipt in the chain (the one with `seq` − 1), 64 lowercase hex characters. |
 | `content-type` | no | `text` (default, normalized as in §5) or `raw` (detached, raw bytes). |
 | `x-…` | no | Extension fields (Annex E). |
 
@@ -229,7 +229,7 @@ A conforming signing tool MUST:
 5. Write the field lines: `AISIG: 1` first, then the other fields, then the key (`pubkey` or `cert`).
 6. Build the signing input (§6) and sign it with the private key (§7).
 7. Append the `sig` line, wrap everything in the `aisig` fence and add it to the end of the output, separated by one empty line.
-8. If `seq` / `prev` are used, store the new sequence number and the SHA-256 of the signing input for the next receipt. Only these values need to be stored, never the content.
+8. If `seq` / `prev` are used, store the new sequence number and the SHA-256 of the signing input for the next receipt, together with the key fingerprint. If the stored fingerprint does not match the current key, start a new chain at `seq: 1`. Only these values need to be stored, never the content.
 
 The AI model MUST NOT compute hashes or signatures itself. It cannot do so reliably, and its arithmetic cannot be trusted. The model's only role is to call the signing tool and to reproduce its output unchanged.
 
@@ -300,7 +300,20 @@ The first receipt is created by the AI system and covers the output. The second 
 
 ### 11.2 Sequences
 
-With `seq` and `prev`, all receipts of one key form a hash chain. A missing, inserted or reordered receipt becomes visible to anyone holding several receipts of the chain. This supports completeness requirements (Annex C) without storing any content.
+With `seq` and `prev`, the receipts of one key form a hash chain. The first receipt has `seq: 1` and no `prev`. Each following receipt has the next number and, in `prev`, the SHA-256 of the previous receipt's signing input (§6). Receipts of the same key without `seq` are not part of the chain. A missing, duplicated or substituted receipt becomes visible to anyone holding several receipts of the chain. This supports completeness requirements (Annex C) without storing any content.
+
+### 11.3 Verifying a chain
+
+Given several receipts, for example the signed answers of one session, a verifier that supports chains SHOULD check them as follows:
+
+1. Take every receipt whose signature is valid (result VALID or ALTERED) and that has a `seq` field.
+2. Group them by key fingerprint. Only groups with at least two receipts are reported.
+3. Sort each group by `seq` and determine its status:
+   - **BROKEN** if a `seq` value appears more than once, or if a receipt directly follows another (`seq` + 1) but its `prev` is not the SHA-256 of that receipt's signing input. The key holder has forked or rewritten the chain.
+   - otherwise **INCOMPLETE** if numbers are missing between the lowest and the highest `seq`. The missing receipts SHOULD be listed.
+   - otherwise **COMPLETE**.
+
+A chain check can only judge the receipts it is given. It cannot detect receipts missing after the highest `seq` that was presented.
 
 ---
 

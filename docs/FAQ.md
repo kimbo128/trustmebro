@@ -20,6 +20,13 @@ You can set your own PC's clock wrong, yes. The receipt records the signing comp
 clocks are controlled and validated anyway. If you need to prove a date to outsiders, you can add an archive timestamp
 later. AISIG does not need one to work.
 
+### What if someone just leaves out the awkward answers?
+
+Turn on bro mode ("bro mode on"). Every receipt then carries a running number and the hash of the previous receipt.
+Verify all files of a session together, and a missing number shows up as `INCOMPLETE`, a swapped or rewritten answer
+as `BROKEN`. The one thing a chain can't see is an answer missing after the last one you were shown, so ask for the
+latest number.
+
 ### Why no blockchain or timestamp server?
 
 Because it should work offline, cost nothing, need no account and still work in 30 years when some service has shut
