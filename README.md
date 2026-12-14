@@ -14,6 +14,7 @@
   <a href="https://kimbo128.github.io/trustmebro/"><strong>Check a receipt</strong></a> ·
   <a href="#install">Install the skill</a> ·
   <a href="docs/FAQ.md">FAQ</a> ·
+  <a href="https://dev.to/kimbo128/i-made-my-ai-sign-its-answers-now-trust-me-bro-comes-with-receipts-2p96">The story</a> ·
   <a href="SPEC.md">Specification</a> ·
   <a href="test-vectors/">Test vectors</a>
 </p>
