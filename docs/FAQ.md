@@ -20,18 +20,12 @@ You can set your own PC's clock wrong, yes. The receipt records the signing comp
 clocks are controlled and validated anyway. If you need to prove a date to outsiders, you can add an archive timestamp
 later. AISIG does not need one to work.
 
-### Can I sign a whole conversation, not just one answer?
+### Can I sign the whole conversation?
 
-Yes. Say "sign the whole chat" or "sign the last 3 answers". The AI copies the messages word for word, both sides, into
-one transcript and signs that, usually as a file. It only copies what it still has word for word. If an agent has already
-summarized older parts of a long chat, it tells you instead of rebuilding them from memory.
-
-### What if someone just leaves out the awkward answers?
-
-Turn on bro mode ("bro mode on"). Every receipt then carries a running number and the hash of the previous receipt.
-Verify all files of a session together, and a missing number shows up as `INCOMPLETE`, a swapped or rewritten answer
-as `BROKEN`. The one thing a chain can't see is an answer missing after the last one you were shown, so ask for the
-latest number.
+No, on purpose. One receipt covers exactly one answer. To sign a whole chat, the AI would have to retype it, and nobody
+could prove the retyped version matches what was really said. Long chats also get summarized, so older messages are no
+longer there word for word. A receipt that can't keep its promise is worse than none. Ask for a receipt right after the
+answer that matters.
 
 ### Why no blockchain or timestamp server?
 

@@ -55,7 +55,7 @@
     <button id="verify">Check the receipt</button>
     <button id="example" class="secondary">Try an example</button>
     <button id="tamper" class="secondary" hidden>Now edit one word 😈</button>
-    <label class="file">Open files…<input type="file" id="file" multiple hidden></label>
+    <label class="file">Open a file…<input type="file" id="file" hidden></label>
   </div>
   <div id="out" aria-live="polite"></div>
 
@@ -166,40 +166,12 @@ var AISIG = (function () {
         return res;
       }
       if (!ok) { res.result = 'INVALID'; return res; }
-      res.sih = await sha256(data);
     } catch (e) {
       return res;
     }
-    res.seq = map.seq; res.prev = map.prev;
     var h = await sha256(enc.encode(normalize(receipt.covered)));
     res.result = h === map['content-sha256'] ? 'VALID' : 'ALTERED';
     return res;
-  }
-
-  // SPEC section 11.3: chain status per key, for groups of at least two receipts
-  function checkChains(results) {
-    var seen = {}, groups = {}, out = [];
-    results.forEach(function (r) {
-      if ((r.result !== 'VALID' && r.result !== 'ALTERED') || !/^[1-9][0-9]*$/.test(r.seq || '')) return;
-      var k = [r.fingerprint, r.seq, r.prev || '-', r.sih].join(' ');
-      if (seen[k]) return;
-      seen[k] = true;
-      (groups[r.fingerprint] = groups[r.fingerprint] || []).push({ seq: Number(r.seq), prev: r.prev || '-', sih: r.sih });
-    });
-    Object.keys(groups).sort().forEach(function (fpr) {
-      var g = groups[fpr].sort(function (a, b) { return a.seq - b.seq; });
-      if (g.length < 2) return;
-      var status = '', missing = [];
-      for (var i = 1; i < g.length; i++) {
-        var a = g[i - 1].seq, b = g[i].seq;
-        if (b === a) { if (!status) status = 'BROKEN (seq ' + b + ' appears twice)'; }
-        else if (b === a + 1) { if (g[i].prev !== g[i - 1].sih && !status) status = 'BROKEN (prev of seq ' + b + ' does not match seq ' + a + ')'; }
-        else { for (var m = a + 1; m < b; m++) missing.push(m); }
-      }
-      if (!status) status = missing.length ? 'INCOMPLETE (missing seq ' + missing.join(', ') + ')' : 'COMPLETE (seq ' + g[0].seq + '-' + g[g.length - 1].seq + ')';
-      out.push({ fingerprint: fpr, status: status.split(' ')[0], detail: status, text: 'Chain ' + fpr.slice(0, 16) + ': ' + status });
-    });
-    return out;
   }
 
   async function verifyText(text) {
@@ -208,7 +180,7 @@ var AISIG = (function () {
     return out;
   }
 
-  return { normalize: normalize, findReceipts: findReceipts, verify: verify, verifyText: verifyText, checkChains: checkChains };
+  return { normalize: normalize, findReceipts: findReceipts, verify: verify, verifyText: verifyText };
 })();
 </script>
 
@@ -226,68 +198,34 @@ var AISIG = (function () {
     INVALID: '🚨 Fake bro alert. That receipt is forged.',
     MALFORMED: '🫠 Bro, that is not even a receipt.'
   };
-  var CHAIN = {
-    COMPLETE: ['🔗 Chain complete, bro.', 'All receipts of this key are present and linked, without gaps between the first and the last one shown.'],
-    INCOMPLETE: ['🕳️ Receipts are missing, bro.', 'The receipts are genuine, but some in between are missing. Somebody left answers out.'],
-    BROKEN: ['⛓️‍💥 Somebody rewrote history, bro.', 'Two receipts claim the same place in the chain, or a link does not match. The key holder forked or rewrote the chain.']
-  };
-  var SHOW = ['time', 'signer', 'host', 'model', 'purpose', 'seq', 'keystore'];
+  var SHOW = ['time', 'signer', 'host', 'model', 'purpose', 'keystore'];
   var input = document.getElementById('input'), out = document.getElementById('out');
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  function receiptCard(r, label) {
-    var card = el('div', 'card');
-    card.appendChild(el('p', 'result ' + r.result, (label ? label + ': ' : '') + VERDICT[r.result]));
-    card.appendChild(el('p', 'tech', r.result));
-    card.appendChild(el('p', 'explain', EXPLAIN[r.result]));
-    var t = el('table');
-    function row(k, v) { var tr = el('tr'); tr.appendChild(el('td', null, k)); tr.appendChild(el('td', null, v)); t.appendChild(tr); }
-    if (r.fingerprint) row('key fingerprint', r.fingerprint);
-    r.fields.forEach(function (kv) {
-      if (SHOW.indexOf(kv[0]) >= 0) row(kv[0] + (['time', 'signer', 'host', 'model'].indexOf(kv[0]) >= 0 ? ' (declared)' : ''), kv[1]);
-    });
-    card.appendChild(t);
-    return card;
-  }
-
-  function noneCard(label) {
-    var none = el('div', 'card');
-    none.appendChild(el('p', 'result', (label ? label + ': ' : '') + '🤷 Bro forgot the receipt.'));
-    none.appendChild(el('p', 'explain', 'No AISIG receipt found at the end of the text. If there is one, make sure nothing comes after its closing ```.'));
-    return none;
-  }
-
-  function showChains(all) {
-    AISIG.checkChains(all).forEach(function (c) {
-      var card = el('div', 'card'), cls = c.status === 'COMPLETE' ? 'VALID' : c.status === 'INCOMPLETE' ? 'ALTERED' : 'INVALID';
-      card.appendChild(el('p', 'result ' + cls, CHAIN[c.status][0]));
-      card.appendChild(el('p', 'tech', 'CHAIN ' + c.detail));
-      card.appendChild(el('p', 'explain', CHAIN[c.status][1] + ' Key ' + c.fingerprint.slice(0, 16) + '…'));
-      out.appendChild(card);
-    });
-  }
-
   async function run() {
     out.textContent = '';
     var results = await AISIG.verifyText(input.value);
-    if (!results.length) { out.appendChild(noneCard()); return; }
-    results.forEach(function (r, idx) { out.appendChild(receiptCard(r, results.length > 1 ? 'Receipt ' + (idx + 1) + ' from the end' : '')); });
-    showChains(results);
-  }
-
-  // Several files, e.g. the signed answers of one session: each is checked on its own, then the chain.
-  async function runFiles(files) {
-    out.textContent = '';
-    input.value = '';
-    var all = [];
-    for (var i = 0; i < files.length; i++) {
-      var results = await AISIG.verifyText(await files[i].text());
-      if (!results.length) out.appendChild(noneCard(files[i].name));
-      results.forEach(function (r, idx) { out.appendChild(receiptCard(r, files[i].name + (results.length > 1 ? ', receipt ' + (idx + 1) + ' from the end' : ''))); });
-      all = all.concat(results);
+    if (!results.length) {
+      var none = el('div', 'card');
+      none.appendChild(el('p', 'result', '🤷 Bro forgot the receipt.'));
+      none.appendChild(el('p', 'explain', 'No AISIG receipt found at the end of the text. If there is one, make sure nothing comes after its closing ```.'));
+      out.appendChild(none); return;
     }
-    showChains(all);
+    results.forEach(function (r, idx) {
+      var card = el('div', 'card');
+      card.appendChild(el('p', 'result ' + r.result, (results.length > 1 ? 'Receipt ' + (idx + 1) + ' from the end: ' : '') + VERDICT[r.result]));
+      card.appendChild(el('p', 'tech', r.result));
+      card.appendChild(el('p', 'explain', EXPLAIN[r.result]));
+      var t = el('table');
+      function row(k, v) { var tr = el('tr'); tr.appendChild(el('td', null, k)); tr.appendChild(el('td', null, v)); t.appendChild(tr); }
+      if (r.fingerprint) row('key fingerprint', r.fingerprint);
+      r.fields.forEach(function (kv) {
+        if (SHOW.indexOf(kv[0]) >= 0) row(kv[0] + (['time', 'signer', 'host', 'model'].indexOf(kv[0]) >= 0 ? ' (declared)' : ''), kv[1]);
+      });
+      card.appendChild(t);
+      out.appendChild(card);
+    });
   }
 
   // Signed with the public test key from test-vectors/ (see SPEC.md, Annex A).
@@ -297,10 +235,8 @@ var AISIG = (function () {
   tamper.addEventListener('click', function () { input.value = input.value.replace('far too narrow', 'totally visible'); tamper.hidden = true; run(); });
   document.getElementById('verify').addEventListener('click', run);
   document.getElementById('file').addEventListener('change', function (e) {
-    var fs = e.target.files; if (!fs.length) return;
-    if (fs.length === 1) fs[0].text().then(function (txt) { input.value = txt; run(); });
-    else runFiles(Array.from(fs));
-    e.target.value = '';
+    var f = e.target.files[0]; if (!f) return;
+    f.text().then(function (txt) { input.value = txt; run(); });
   });
 })();
 </script>
