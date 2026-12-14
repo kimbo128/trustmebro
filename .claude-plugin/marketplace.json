@@ -1,6 +1,6 @@
 {
   "name": "trustmebro",
-  "description": "TrustMeBro: receipts for AI answers, because 'trust me bro' is not a source",
+  "description": "TrustMeBro: trust me bro, now with receipts. Signed AI answers anyone can check.",
   "owner": { "name": "kimbo128", "url": "https://github.com/kimbo128" },
   "plugins": [
     {

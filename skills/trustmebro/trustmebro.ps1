@@ -208,9 +208,9 @@ function Invoke-Verify {
         }
         $lines = $r.Before
     }
-    if ($n -eq 0) { 'No AISIG receipt found at the end of the text.'; 'So this is just "trust me bro" again.'; exit 2 }
+    if ($n -eq 0) { 'No AISIG receipt found at the end of the text.'; 'Bro forgot the receipt.'; exit 2 }
     ''
-    if ($allValid) { 'Verdict: legit, bro.' } else { 'Verdict: not legit, bro. See above.' }
+    if ($allValid) { 'Verdict: legit, bro.' } else { 'Verdict: something is off, bro. See above.' }
     ''
     'Notes: time, signer, host and model are declared by the signing PC. VALID means the text is'
     'unchanged and was signed with the key above. Whether you trust that key is your decision.'

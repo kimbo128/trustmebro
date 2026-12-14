@@ -132,9 +132,9 @@ cmd_verify() {
         printf '%s' "$INFO" | grep -E '^  (time|signer|host|model|purpose|keystore|certificate) ' || true
         count=$i
     done
-    [ "$n" -gt 0 ] || { echo "No AISIG receipt found at the end of the text."; echo "So this is just \"trust me bro\" again."; exit 2; }
+    [ "$n" -gt 0 ] || { echo "No AISIG receipt found at the end of the text."; echo "Bro forgot the receipt."; exit 2; }
     echo
-    if [ "$all_valid" = 1 ]; then echo "Verdict: legit, bro."; else echo "Verdict: not legit, bro. See above."; fi
+    if [ "$all_valid" = 1 ]; then echo "Verdict: legit, bro."; else echo "Verdict: something is off, bro. See above."; fi
     echo
     echo "Notes: time, signer, host and model are declared by the signing PC. VALID means the text is"
     echo "unchanged and was signed with the key above. Whether you trust that key is your decision."

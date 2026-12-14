@@ -5,8 +5,9 @@
 <h1 align="center">TrustMeBro 🤝</h1>
 
 <p align="center">
-  <strong>Because “trust me bro” is not a source.</strong><br>
-  Signed, self-verifiable receipts for AI answers. Offline. No server, no account, no blockchain, no vibes.
+  <strong>Trust me bro. Now with receipts.</strong><br>
+  The first “trust me bro” you can actually check. AI answers with a cryptographic receipt:<br>
+  signed on your machine, verified by anyone, forged by no one. Offline. No server, no account, no blockchain.
 </p>
 
 <p align="center">
@@ -21,17 +22,18 @@
   <a href="LICENSE-SPEC"><img alt="Spec: CC BY 4.0" src="https://img.shields.io/badge/spec-CC%20BY%204.0-2c3e5c"></a>
   <img alt="Format: AISIG v1 draft" src="https://img.shields.io/badge/format-AISIG%20v1%20draft-b06000">
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-14a3a3">
-  <img alt="Vibes: not accepted" src="https://img.shields.io/badge/vibes-not%20accepted-c5221f">
+  <img alt="Bro: certified" src="https://img.shields.io/badge/bro-cryptographically%20certified-137333">
 </p>
 
 ---
 
-Your AI says something smart. You paste it into a report, a ticket, the group chat. Three weeks later someone asks:
-*"Did the AI really say that, or did you edit it?"* And all you've got is a screenshot and a *trust me bro*.
+The internet runs on *trust me bro*. Your AI says it a thousand times a day. Now it can finally back it up.
 
-**TrustMeBro** fixes that. Ask your agent to *sign it*, and it puts a small receipt at the end of the answer. Anyone can check
-later, in seconds, offline, that the text is **exactly** what was signed, **by whom**, on **which computer**, with **which AI** and **when**.
-Change one comma and the receipt calls you out.
+Ask your agent to *sign it*, and it stamps a receipt under the answer. From then on, **trust me bro** means:
+this **exact** text, from **this** person, on **this** computer, with **this** AI, at **this** time. Provable by anyone,
+in seconds, offline, forever. Change a single comma and the receipt calls it out.
+
+Screenshots can be faked. Receipts can't. Welcome to the era of the **verified bro**.
 
 ## Receipts or it didn't happen
 
@@ -39,43 +41,44 @@ Change one comma and the receipt calls you out.
 Q: Is the Great Wall of China visible from space with the naked eye?
 A: No. That is a myth. From low orbit it is far too narrow to see.
 
-Trust me, bro. Actually, don't. Check the receipt.
+Trust me, bro. Here's the receipt.
 
 ```aisig
 AISIG: 1
-time: 2026-12-14T08:05:35Z
-signer: HOME\bro
+time: 2026-12-14T08:30:38Z
+signer: HOMEro
 host: BROS-LAPTOP
 model: claude-opus-5-5
 purpose: settling-a-bet
-content-sha256: cf7628e4a08dad835563537f72469eaca43ae3c5fb81b2bba9a5692fd1d38b05
+content-sha256: d088ce1b888d0f5700c122b21a50101f86e31b340b860484f91335bd3efb07d3
 keystore: file
 pubkey: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEsmHE2zLhFr/wX1L62kfU/4f0Y2iB9MGWA9D0R26WZMhNtmXJVn1v0aXOyJSR0icS9pjjeY+KyZ3M9vzhIT4lqw==
-sig: MEUCIQCPHgW1Br8hkbyxfPlJQ9kIlWOZUKzjvYOpiYXxryHhdgIgWcewPS+EJe5blY9FeagUtuIRFnG5SrmEWUa2QiVQpHc=
+sig: MEQCIGTpbSw6HsToxwumhXwM97I8N7CuB0wHbpG4mpYqy30YAiBSzjeOaEzyfE65zhiY8rwCwBjXQLEvP5V4EWDxOBjldw==
 ```
 ````
 
 That receipt is real (signed with the public test key). Paste it into the [verifier](https://kimbo128.github.io/trustmebro/):
-you get **✅ Legit, bro.** Now change "far too narrow" to "totally visible" and try again: **🤨 Bro edited it.**
+you get **✅ Legit, bro.** Now change "far too narrow" to "totally visible" and try again: **🤨 Somebody edited this, bro.**
 
 ## How it works
 
 <p align="center">
-  <img src="docs/images/how-it-works.svg" alt="1 Sign it: the answer is hashed and signed on your PC, key in the TPM. 2 Share it: the receipt travels with the text. 3 Check it: anyone verifies offline. VALID means legit, bro. ALTERED means bro edited it. INVALID means nah bro." width="100%">
+  <img src="docs/images/how-it-works.svg" alt="1 Sign it: the answer is hashed and signed on your PC, key in the TPM. 2 Share it: the receipt travels with the text. 3 Check it: anyone verifies offline. VALID means legit, bro. ALTERED means somebody edited it. INVALID means fake bro." width="100%">
 </p>
 
 1. **Sign it.** The tool hashes the answer with SHA-256 and signs the hash together with time, user, computer and model.
-   On Windows the key lives in the **TPM** and cannot be exported. Not even bro can copy it. The AI never touches the key.
+   On Windows the key is locked in your PC's security chip (**TPM**) and cannot be exported. Not even you can copy it.
+   Bank-grade crypto (ECDSA P-256), bro-grade simplicity.
 2. **Share it.** The receipt is plain text. It survives copy and paste, e-mail, Markdown and your colleague's PDF export.
 3. **Check it.** Anyone recomputes the hash and checks the signature: in the browser, with the skill, or with plain OpenSSL.
-   No service is asked. No bro required.
+   No service is asked. Takes two seconds.
 
 | Result | Translation | Meaning |
 |---|---|---|
 | `VALID` | ✅ Legit, bro. | Text unchanged, signed with the key shown. |
-| `ALTERED` | 🤨 Bro edited it. | The receipt is genuine, but the text was changed (or not copied exactly). |
-| `INVALID` | 🧢 Nah bro. | The receipt itself was forged or tampered with. |
-| `MALFORMED` | 🫠 That's not even a receipt. | Damaged, incomplete or unsupported. |
+| `ALTERED` | 🤨 Somebody edited this, bro. | The receipt is genuine, but the text was changed (or not copied exactly). |
+| `INVALID` | 🚨 Fake bro alert. | The receipt itself was forged or tampered with. |
+| `MALFORMED` | 🫠 Bro, that's not even a receipt. | Damaged, incomplete or unsupported. |
 
 ## Install
 
@@ -101,7 +104,7 @@ No dependencies beyond your operating system:
 
 > [!NOTE]
 > Use TrustMeBro in an agent that runs **on your own computer**. In a sandboxed web chat, the scripts would run on some server
-> with a throwaway key, and the receipt would prove exactly as much as *trust me bro*.
+> with a throwaway key, and the receipt would vouch for that server instead of for you.
 
 ### From the command line
 
@@ -131,7 +134,7 @@ how to check a receipt with plain OpenSSL commands.
 
 ## What a receipt proves (and what it doesn't)
 
-We're called TrustMeBro, so we'd better be honest about this part.
+Big claims, honest fine print. A real bro tells you his limits.
 
 | ✅ Proves | ❌ Does not prove |
 |---|---|
@@ -186,4 +189,4 @@ with the same rigor as cryptography.
 ## License
 
 Specification: [CC BY 4.0](LICENSE-SPEC). Code, skill, verifier and test vectors: [Apache License 2.0](LICENSE).
-Status: draft, version 1. Trust us, bro. Or better: [check the tests](tests/run.sh).
+Status: draft, version 1. Trust us, bro. We have receipts: [the tests](tests/run.sh).

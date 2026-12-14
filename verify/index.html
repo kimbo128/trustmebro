@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
 <title>TrustMeBro · Verify AI receipts</title>
-<meta name="description" content="Because &quot;trust me bro&quot; is not a source. Verify signed AI answers (AISIG receipts) in your browser, offline.">
+<meta name="description" content="Trust me bro. Now with receipts. Check signed AI answers (AISIG receipts) in your browser, offline.">
 <style>
   :root { --fg:#1d1d1f; --muted:#5f6368; --bg:#fafafa; --card:#fff; --line:#dadce0;
           --ok:#137333; --warn:#b06000; --bad:#c5221f; }
@@ -40,8 +40,8 @@
 <body>
 <main>
   <h1 class="brand">🤝 TrustMeBro <span>verifier</span></h1>
-  <p class="tagline">Because “trust me bro” is not a source.</p>
-  <p class="lead">Paste an AI answer including its <code>aisig</code> receipt block, and we'll tell you if bro is legit.
+  <p class="tagline">Trust me bro. Now with receipts.</p>
+  <p class="lead">Paste an AI answer including its <code>aisig</code> receipt block, and find out in a second if bro is legit.
     Verification runs entirely in this browser. Nothing is sent anywhere, and this page works offline.</p>
 
   <textarea id="input" spellcheck="false" placeholder="Paste the full text here, including the ```aisig block at the end"></textarea>
@@ -57,7 +57,7 @@
     VALID means the text is unchanged and was signed with the key shown. Time, signer, host and model are
     <em>declared</em> by the signing computer. Whether you trust the key is your decision.
     Format: AISIG version 1. Source, specification and the agent skill:
-    <a href="https://github.com/kimbo128/trustmebro">github.com/kimbo128/trustmebro</a>. Receipts, not vibes.
+    <a href="https://github.com/kimbo128/trustmebro">github.com/kimbo128/trustmebro</a>. Trust me bro, verified.
   </footer>
 </main>
 
@@ -188,8 +188,8 @@ var AISIG = (function () {
   };
   var VERDICT = {
     VALID: '✅ Legit, bro.',
-    ALTERED: '🤨 Bro edited it.',
-    INVALID: '🧢 Nah bro. That receipt is cap.',
+    ALTERED: '🤨 Somebody edited this, bro.',
+    INVALID: '🚨 Fake bro alert. That receipt is forged.',
     MALFORMED: '🫠 Bro, that is not even a receipt.'
   };
   var SHOW = ['time', 'signer', 'host', 'model', 'purpose', 'keystore'];
@@ -202,8 +202,8 @@ var AISIG = (function () {
     var results = await AISIG.verifyText(input.value);
     if (!results.length) {
       var none = el('div', 'card');
-      none.appendChild(el('p', 'result', '🤷 No receipt, no proof.'));
-      none.appendChild(el('p', 'explain', 'No AISIG receipt found at the end of the text. So this is just “trust me bro” again. If there is a receipt, make sure nothing comes after its closing ```.'));
+      none.appendChild(el('p', 'result', '🤷 Bro forgot the receipt.'));
+      none.appendChild(el('p', 'explain', 'No AISIG receipt found at the end of the text. If there is one, make sure nothing comes after its closing ```.'));
       out.appendChild(none); return;
     }
     results.forEach(function (r, idx) {
@@ -223,7 +223,7 @@ var AISIG = (function () {
   }
 
   // Signed with the public test key from test-vectors/ (see SPEC.md, Annex A).
-  var EXAMPLE = "Q: Is the Great Wall of China visible from space with the naked eye?\nA: No. That is a myth. From low orbit it is far too narrow to see.\n\nTrust me, bro. Actually, don't. Check the receipt.\n\n```aisig\nAISIG: 1\ntime: 2026-12-14T08:05:35Z\nsigner: HOME\\bro\nhost: BROS-LAPTOP\nmodel: claude-opus-5-5\npurpose: settling-a-bet\ncontent-sha256: cf7628e4a08dad835563537f72469eaca43ae3c5fb81b2bba9a5692fd1d38b05\nkeystore: file\npubkey: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEsmHE2zLhFr/wX1L62kfU/4f0Y2iB9MGWA9D0R26WZMhNtmXJVn1v0aXOyJSR0icS9pjjeY+KyZ3M9vzhIT4lqw==\nsig: MEUCIQCPHgW1Br8hkbyxfPlJQ9kIlWOZUKzjvYOpiYXxryHhdgIgWcewPS+EJe5blY9FeagUtuIRFnG5SrmEWUa2QiVQpHc=\n```\n";
+  var EXAMPLE = "Q: Is the Great Wall of China visible from space with the naked eye?\nA: No. That is a myth. From low orbit it is far too narrow to see.\n\nTrust me, bro. Here's the receipt.\n\n```aisig\nAISIG: 1\ntime: 2026-12-14T08:30:38Z\nsigner: HOME\\bro\nhost: BROS-LAPTOP\nmodel: claude-opus-5-5\npurpose: settling-a-bet\ncontent-sha256: d088ce1b888d0f5700c122b21a50101f86e31b340b860484f91335bd3efb07d3\nkeystore: file\npubkey: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEsmHE2zLhFr/wX1L62kfU/4f0Y2iB9MGWA9D0R26WZMhNtmXJVn1v0aXOyJSR0icS9pjjeY+KyZ3M9vzhIT4lqw==\nsig: MEQCIGTpbSw6HsToxwumhXwM97I8N7CuB0wHbpG4mpYqy30YAiBSzjeOaEzyfE65zhiY8rwCwBjXQLEvP5V4EWDxOBjldw==\n```\n";
   var tamper = document.getElementById('tamper');
   document.getElementById('example').addEventListener('click', function () { input.value = EXAMPLE; tamper.hidden = false; run(); });
   tamper.addEventListener('click', function () { input.value = input.value.replace('far too narrow', 'totally visible'); tamper.hidden = true; run(); });
