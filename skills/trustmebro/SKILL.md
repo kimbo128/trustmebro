@@ -11,7 +11,7 @@ metadata:
 
 # TrustMeBro: sign and verify AI answers
 
-"Trust me bro" is not a source. This skill adds a small AISIG receipt block at the end of an answer. Anyone can later
+Trust me bro. Now with receipts. This skill adds a small AISIG receipt block at the end of an answer. Anyone can later
 check, offline, that the text is unchanged and was signed with this user's key on this computer at the stated time.
 Format specification: https://github.com/kimbo128/trustmebro/blob/main/SPEC.md
 
@@ -68,10 +68,10 @@ message before the signed answer, that a signing key was created for them on thi
    - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File "<dir>/trustmebro.ps1" verify -File "<file>"`
    - Linux, macOS: `bash "<dir>/trustmebro.sh" verify "<file>"`
 3. Show the tool's **complete output** in a code block, unchanged. Then explain it in the user's language. You may open
-   with one short, light line in the spirit of the project (e.g. "Legit, bro." or "Bro edited it."), then be precise:
+   with one short, light line in the spirit of the project (e.g. "Legit, bro." or "Somebody edited this, bro."), then be precise:
    - **VALID** (legit, bro): the text is unchanged and was signed with the key shown.
-   - **ALTERED** (bro edited it): the receipt is genuine, but the text was changed or not copied exactly. Suggest copying the raw text with the chat's copy button.
-   - **INVALID** (nah bro): the receipt was forged or modified.
+   - **ALTERED** (somebody edited this, bro): the receipt is genuine, but the text was changed or not copied exactly. Suggest copying the raw text with the chat's copy button.
+   - **INVALID** (fake bro alert): the receipt was forged or modified.
    - **MALFORMED**: the receipt is damaged or incomplete.
    - **MALFORMED (unsupported key type …)**: the Windows tool checks P-256 keys only. For RSA keys or certificates, use the verifier page https://kimbo128.github.io/trustmebro/ or `trustmebro.sh`.
    - **No AISIG receipt found at the end of the text**: the block is missing, or there is text after it, e.g. a closing remark the user pasted along. Ask for the text ending with the block.

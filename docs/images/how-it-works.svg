@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" width="960" height="330" role="img" aria-labelledby="t d">
   <title id="t">How TrustMeBro works</title>
-  <desc id="d">Three steps: sign the answer on your computer, share it with its receipt, anyone checks it offline. Results: VALID (legit, bro), ALTERED (bro edited it), INVALID (nah bro).</desc>
+  <desc id="d">Three steps: sign the answer on your computer, share it with its receipt, anyone checks it offline. Results: VALID (legit, bro), ALTERED (somebody edited it), INVALID (fake bro).</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
       <path d="M0,0 L10,5 L0,10 z" fill="#2c3e5c"/>
@@ -47,8 +47,8 @@
   <rect class="mono" x="360" y="166" width="240" height="112" rx="8"/>
   <text class="code" x="374" y="190">```aisig</text>
   <text class="code" x="374" y="210">AISIG: 1</text>
-  <text class="code" x="374" y="230">content-sha256: cf76…</text>
-  <text class="code" x="374" y="250">sig: MEUCIQCPHgW1…</text>
+  <text class="code" x="374" y="230">content-sha256: d088…</text>
+  <text class="code" x="374" y="250">sig: MEQCIGTpbSw6…</text>
   <text class="code" x="374" y="270">```</text>
 
   <path class="line" d="M626,165 L654,165" marker-end="url(#arrow)"/>
@@ -59,9 +59,9 @@
   <text class="h" x="714" y="69">Check it</text>
   <text class="p" x="676" y="104">Anyone, anytime, offline: in the</text>
   <text class="p" x="676" y="124">browser, with the skill or plain</text>
-  <text class="p" x="676" y="144">OpenSSL. No bro required.</text>
+  <text class="p" x="676" y="144">OpenSSL. Takes two seconds.</text>
   <rect class="mono" x="676" y="166" width="240" height="112" rx="8"/>
   <text class="ok" x="690" y="194">VALID</text><text class="code" x="760" y="194">legit, bro</text>
-  <text class="warn" x="690" y="222">ALTERED</text><text class="code" x="760" y="222">bro edited it</text>
-  <text class="bad" x="690" y="250">INVALID</text><text class="code" x="760" y="250">nah bro (cap)</text>
+  <text class="warn" x="690" y="222">ALTERED</text><text class="code" x="760" y="222">somebody edited it</text>
+  <text class="bad" x="690" y="250">INVALID</text><text class="code" x="760" y="250">fake bro alert</text>
 </svg>

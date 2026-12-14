@@ -1,6 +1,6 @@
 # TrustMeBro skill
 
-"Trust me bro" is not a source. This agent skill signs AI answers with an AISIG receipt and verifies receipts. A receipt is a short text block at the end of an answer. It proves that exactly this text was signed with this user's key, on this computer, at the stated time, with the declared AI model. Signing and verifying run locally and offline, with no network access and no dependencies beyond the operating system.
+Trust me bro. Now with receipts. This agent skill signs AI answers with an AISIG receipt and verifies receipts. A receipt is a short text block at the end of an answer. It proves that exactly this text was signed with this user's key, on this computer, at the stated time, with the declared AI model. Signing and verifying run locally and offline, with no network access and no dependencies beyond the operating system.
 
 - `SKILL.md`: instructions for the agent.
 - `trustmebro.ps1`: Windows (PowerShell 5.1+). The signing key is created in the TPM and cannot be exported.
