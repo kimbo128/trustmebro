@@ -12,3 +12,4 @@ chain-1.md          VALID
 chain-2.md          VALID
 chain-3.md          VALID
 chain-2-forged.md   VALID
+transcript.md       VALID

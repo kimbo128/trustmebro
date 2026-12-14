@@ -86,11 +86,12 @@ you get **✅ Legit, bro.** Now change "far too narrow" to "totally visible" and
 | `INVALID` | 🚨 Fake bro alert. | The receipt itself was forged or tampered with. |
 | `MALFORMED` | 🫠 Bro, that's not even a receipt. | Damaged, incomplete or unsupported. |
 
-## Three ways to sign
+## Four ways to sign
 
 | You say | What happens |
 |---|---|
 | *"Trust me bro?"* after an answer | **After the fact.** Chat messages can't be edited, so the AI sends a signed copy of its previous answer, word for word. |
+| *"Sign the whole chat."* | **Several messages.** One signed transcript of the conversation, both sides, word for word. Also works for *"the last 3 answers"*. |
 | *"Answer X and sign it."* | **Right away.** The answer arrives with its receipt. |
 | *"Bro mode on."* | **Every answer, chained.** Each receipt carries a number and the hash of the one before (`seq`, `prev`). Drop an answer, and the gap shows. Rewrite one, and the chain breaks. *"Bro mode off"* ends it. |
 

@@ -1,11 +1,11 @@
 ---
 name: trustmebro
-description: Signs an AI answer with an AISIG receipt (a block at the end of the answer that proves this user, on this computer, produced exactly this text with this AI at this time) and verifies AISIG receipts. Use when the user asks to sign, seal or "belegen" an answer, asks "trust me bro?" or wants receipts, switches "bro mode" on or off (sign every answer, chained), or wants to check/verify a text that ends with an ```aisig block. Works offline.
+description: Signs an AI answer with an AISIG receipt (a block at the end of the answer that proves this user, on this computer, produced exactly this text with this AI at this time) and verifies AISIG receipts. Use when the user asks to sign, seal or "belegen" an answer, asks "trust me bro?" or wants receipts, wants several messages or the whole chat signed, switches "bro mode" on or off (sign every answer, chained), or wants to check/verify a text that ends with an ```aisig block. Works offline.
 license: Apache-2.0
 compatibility: Windows needs PowerShell 5.1 or later; Linux and macOS need bash and OpenSSL. Runs locally, no network access. Not useful in sandboxed web chats, because the signing key must live on the user's own computer.
 metadata:
   author: kimbo128
-  version: "1.1"
+  version: "1.2"
   homepage: https://github.com/kimbo128/trustmebro
 ---
 
@@ -35,7 +35,7 @@ In the commands below, `<dir>` is the directory containing this SKILL.md.
 - **Windows:** always `trustmebro.ps1`, also when your shell is Git Bash. Only it keeps the key in the TPM; `trustmebro.sh` would create a plain key file.
 - **Linux, macOS, WSL:** `trustmebro.sh` (needs `openssl`).
 
-## When to sign: three ways
+## When to sign
 
 Never sign on your own initiative. Sign only in one of these cases:
 
@@ -43,17 +43,49 @@ Never sign on your own initiative. Sign only in one of these cases:
   "receipts please". Chat messages cannot be changed, so you send a new, signed copy. Its text is one short first line in
   the user's language that says so (e.g. "Signed copy of my previous answer:"), one empty line, then the previous answer
   **exactly as it was**.
+- **A+. Several messages:** the user wants more than the last answer signed, e.g. "sign the last 3 answers", "sign
+  the whole chat", "signiere alles ab meiner Frage zu X". You send one signed transcript (format below). If it is not
+  clear where it starts, ask once.
 - **B. Right away:** the user asks for a signed answer up front, e.g. "answer X and sign it". Sign the answer you write.
 - **C. Bro mode:** the user switches it on, e.g. "sign everything from now on", "bro mode on", "signiere ab jetzt alles".
   From then on, sign every final answer, but not clarifying questions or progress notes. Use the chain option, so that
   the receipts form a hash chain and missing answers become visible later. It ends when the user says "stop signing",
   "bro mode off" or similar, and with this conversation. Say so when you switch it on.
 
+**Transcript format (A+).** Copy the messages in order, word for word, user messages included (unless the user wants
+only your answers):
+
+````markdown
+Signed transcript: 4 messages from this conversation, copied word for word.
+
+**User:**
+
+<message, exactly as written>
+
+**AI (<model>):**
+
+<message, exactly as written>
+
+---
+End of transcript (4 messages).
+````
+
+- Write the first line in the user's language; keep the labels and the last two lines as shown.
+- The closing line is required. Without it, a receipt at the end of the last copied message would sit directly above the
+  new receipt, and verifiers would take it for a countersignature (§11.1 of the specification) and report it as ALTERED.
+- Earlier receipts inside copied messages stay exactly as they were. They are quoted text, not checked again.
+- Only visible message text. Leave out tool calls, tool output and your reasoning. Write `[attachment not included: <name>]`
+  for images and files.
+- **Only what you still have word for word.** If part of the conversation was summarized, shortened or is no longer in
+  your context, do not rebuild it from memory or from a summary. Say which messages you can no longer copy exactly and
+  offer to sign the rest.
+- Transcripts are usually long: write them to a file (see Sign, step 4).
+
 **Verify** when the user asks to check a text that ends with an `` ```aisig `` block, or gives one or more files to check.
 
 ## Sign
 
-1. Get the exact text to sign (A, B or C above) and write it to a temporary file with a unique name, e.g.
+1. Get the exact text to sign (A, A+, B or C above) and write it to a temporary file with a unique name, e.g.
    `tmb-<random>.md` in the temp directory (`%TEMP%` on Windows, `/tmp` elsewhere), encoded as UTF-8.
 2. Run the tool. It writes the text together with its receipt to `<signed-file>`, which must not exist yet: normally a
    second temporary file such as `tmb-<random>-signed.md`.
