@@ -152,7 +152,7 @@ Big claims, honest fine print. A real bro tells you his limits.
 | The text is byte-for-byte what the key holder signed | That an AI wrote it (`model` is declared, not measured) |
 | Nobody without the private key can create or alter the receipt | That the signing computer's clock was right |
 | Which key signed it (shown as a fingerprint) | That the content is true. A signed myth is still a myth. |
-| With `seq`/`prev`: whether receipts are missing from a chain | That an unsigned text was *not* produced by an AI |
+| With a countersignature: who signed off on it afterwards, e.g. a reviewer | That an unsigned text was *not* produced by an AI |
 
 **Who owns a key** is your call: compare the fingerprint with the one the signer gave you, or use certificates from your
 organization's PKI. There is no central registry, no company in the middle and nothing to shut down.
