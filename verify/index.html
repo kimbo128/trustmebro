@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
-<title>AISIG Verifier</title>
+<title>TrustMeBro · Verify AI receipts</title>
+<meta name="description" content="Because &quot;trust me bro&quot; is not a source. Verify signed AI answers (AISIG receipts) in your browser, offline.">
 <style>
   :root { --fg:#1d1d1f; --muted:#5f6368; --bg:#fafafa; --card:#fff; --line:#dadce0;
           --ok:#137333; --warn:#b06000; --bad:#c5221f; }
@@ -23,7 +24,11 @@
   button.secondary { background:transparent; color:var(--fg); border-color:var(--line); }
   label.file { color: var(--muted); font-size: .95rem; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px 20px; margin-bottom:16px; }
-  .result { font-size:1.15rem; font-weight:600; margin:0 0 4px; }
+  .result { font-size:1.25rem; font-weight:700; margin:0 0 2px; }
+  .tech { font-size:.85rem; font-weight:600; letter-spacing:.04em; color:var(--muted); margin:0 0 6px; }
+  .tagline { font-size:1.05rem; margin:0 0 8px; }
+  .brand { font-size:2rem; margin:0 0 4px; letter-spacing:-.01em; }
+  .brand span { font-weight:400; }
   .VALID { color:var(--ok); } .ALTERED { color:var(--warn); } .INVALID, .MALFORMED { color:var(--bad); }
   .explain { color:var(--muted); margin:0 0 12px; }
   table { border-collapse: collapse; width:100%; font-size:.92rem; }
@@ -34,14 +39,16 @@
 </head>
 <body>
 <main>
-  <h1>AISIG Verifier</h1>
-  <p class="lead">Paste an AI answer including its <code>aisig</code> receipt block. Verification runs entirely in this
-    browser. Nothing is sent anywhere, and this page works offline.</p>
+  <h1 class="brand">🤝 TrustMeBro <span>verifier</span></h1>
+  <p class="tagline">Because “trust me bro” is not a source.</p>
+  <p class="lead">Paste an AI answer including its <code>aisig</code> receipt block, and we'll tell you if bro is legit.
+    Verification runs entirely in this browser. Nothing is sent anywhere, and this page works offline.</p>
 
   <textarea id="input" spellcheck="false" placeholder="Paste the full text here, including the ```aisig block at the end"></textarea>
   <div class="row">
-    <button id="verify">Verify</button>
+    <button id="verify">Check the receipt</button>
     <button id="example" class="secondary">Try an example</button>
+    <button id="tamper" class="secondary" hidden>Now edit one word 😈</button>
     <label class="file">Open a file…<input type="file" id="file" hidden></label>
   </div>
   <div id="out" aria-live="polite"></div>
@@ -49,7 +56,8 @@
   <footer>
     VALID means the text is unchanged and was signed with the key shown. Time, signer, host and model are
     <em>declared</em> by the signing computer. Whether you trust the key is your decision.
-    Specification: SPEC.md (AISIG version 1).
+    Format: AISIG version 1. Source, specification and the agent skill:
+    <a href="https://github.com/kimbo128/trustmebro">github.com/kimbo128/trustmebro</a>. Receipts, not vibes.
   </footer>
 </main>
 
@@ -178,6 +186,12 @@ var AISIG = (function () {
     INVALID: 'The signature does not match. The receipt was forged or modified.',
     MALFORMED: 'The receipt is incomplete, damaged or uses an unsupported key or version.'
   };
+  var VERDICT = {
+    VALID: '✅ Legit, bro.',
+    ALTERED: '🤨 Bro edited it.',
+    INVALID: '🧢 Nah bro. That receipt is cap.',
+    MALFORMED: '🫠 Bro, that is not even a receipt.'
+  };
   var SHOW = ['time', 'signer', 'host', 'model', 'purpose', 'keystore'];
   var input = document.getElementById('input'), out = document.getElementById('out');
 
@@ -186,10 +200,16 @@ var AISIG = (function () {
   async function run() {
     out.textContent = '';
     var results = await AISIG.verifyText(input.value);
-    if (!results.length) { out.appendChild(el('div', 'card', 'No AISIG receipt found at the end of the text.')); return; }
+    if (!results.length) {
+      var none = el('div', 'card');
+      none.appendChild(el('p', 'result', '🤷 No receipt, no proof.'));
+      none.appendChild(el('p', 'explain', 'No AISIG receipt found at the end of the text. So this is just “trust me bro” again. If there is a receipt, make sure nothing comes after its closing ```.'));
+      out.appendChild(none); return;
+    }
     results.forEach(function (r, idx) {
       var card = el('div', 'card');
-      card.appendChild(el('p', 'result ' + r.result, (results.length > 1 ? 'Receipt ' + (idx + 1) + ' from the end: ' : '') + r.result));
+      card.appendChild(el('p', 'result ' + r.result, (results.length > 1 ? 'Receipt ' + (idx + 1) + ' from the end: ' : '') + VERDICT[r.result]));
+      card.appendChild(el('p', 'tech', r.result));
       card.appendChild(el('p', 'explain', EXPLAIN[r.result]));
       var t = el('table');
       function row(k, v) { var tr = el('tr'); tr.appendChild(el('td', null, k)); tr.appendChild(el('td', null, v)); t.appendChild(tr); }
@@ -203,8 +223,10 @@ var AISIG = (function () {
   }
 
   // Signed with the public test key from test-vectors/ (see SPEC.md, Annex A).
-  var EXAMPLE = "Batch 24-117 meets the specification.\nAssay: 99.2 % (limits 98.0–102.0 %), n = 6.\n\n```aisig\nAISIG: 1\ntime: 2026-12-11T15:42:07Z\nsigner: CORP\\jdoe\nhost: QA-LAB-3\nmodel: claude-opus-5-5\npurpose: analysis\ncontent-sha256: 9ea56e82d8ed790723b75f4f10321293b451eec0631d1c982cc4c035d1cf5ed3\nkeystore: file\npubkey: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEsmHE2zLhFr/wX1L62kfU/4f0Y2iB9MGWA9D0R26WZMhNtmXJVn1v0aXOyJSR0icS9pjjeY+KyZ3M9vzhIT4lqw==\nsig: MEUCIE/mHEe8jtHyUaLCljuU7ye7mTBeyn9blIh/xdZX9NjhAiEA3ddA/fH7rwD6lwJUscO/mLrPzXMWIh90kez/wVbypl4=\n```\n";
-  document.getElementById('example').addEventListener('click', function () { input.value = EXAMPLE; run(); });
+  var EXAMPLE = "Q: Is the Great Wall of China visible from space with the naked eye?\nA: No. That is a myth. From low orbit it is far too narrow to see.\n\nTrust me, bro. Actually, don't. Check the receipt.\n\n```aisig\nAISIG: 1\ntime: 2026-12-14T08:05:35Z\nsigner: HOME\\bro\nhost: BROS-LAPTOP\nmodel: claude-opus-5-5\npurpose: settling-a-bet\ncontent-sha256: cf7628e4a08dad835563537f72469eaca43ae3c5fb81b2bba9a5692fd1d38b05\nkeystore: file\npubkey: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEsmHE2zLhFr/wX1L62kfU/4f0Y2iB9MGWA9D0R26WZMhNtmXJVn1v0aXOyJSR0icS9pjjeY+KyZ3M9vzhIT4lqw==\nsig: MEUCIQCPHgW1Br8hkbyxfPlJQ9kIlWOZUKzjvYOpiYXxryHhdgIgWcewPS+EJe5blY9FeagUtuIRFnG5SrmEWUa2QiVQpHc=\n```\n";
+  var tamper = document.getElementById('tamper');
+  document.getElementById('example').addEventListener('click', function () { input.value = EXAMPLE; tamper.hidden = false; run(); });
+  tamper.addEventListener('click', function () { input.value = input.value.replace('far too narrow', 'totally visible'); tamper.hidden = true; run(); });
   document.getElementById('verify').addEventListener('click', run);
   document.getElementById('file').addEventListener('change', function (e) {
     var f = e.target.files[0]; if (!f) return;

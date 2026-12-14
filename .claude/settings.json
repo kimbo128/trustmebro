@@ -2,8 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(bash tests/run.sh*)",
-      "Bash(bash skills/aisig/aisig.sh verify *)",
-      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File skills/aisig/aisig.ps1 verify *)",
+      "Bash(bash skills/trustmebro/trustmebro.sh verify *)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File skills/trustmebro/trustmebro.ps1 verify *)",
       "Bash(node tests/web-core.test.mjs*)"
     ]
   }

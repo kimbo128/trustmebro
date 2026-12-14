@@ -1,14 +1,14 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  AISIG reference tool for Windows. Signs AI output with a key that is bound to
+  TrustMeBro: AISIG reference tool for Windows. Signs AI output with a key that is bound to
   this Windows user on this PC (TPM if available), and verifies AISIG receipts.
   No network access. Specification: SPEC.md
 
 .EXAMPLE
-  .\aisig.ps1 sign   -File answer.md -Model claude-opus-5-5
-  .\aisig.ps1 verify -File answer-with-receipt.md
-  .\aisig.ps1 info
+  .\trustmebro.ps1 sign   -File answer.md -Model claude-opus-5-5
+  .\trustmebro.ps1 verify -File answer-with-receipt.md
+  .\trustmebro.ps1 info
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)]
@@ -27,7 +27,7 @@ $Utf8 = New-Object System.Text.UTF8Encoding($false)
 # Receipts are signed as UTF-8, so they must also be written as UTF-8 (not in the console code page).
 [Console]::OutputEncoding = $Utf8
 $OutputEncoding = $Utf8
-$Unsupported = 'MALFORMED (unsupported key type: this tool verifies P-256 keys; use aisig.sh or verify/index.html for RSA keys and certificates)'
+$Unsupported = 'MALFORMED (unsupported key type: this tool verifies P-256 keys; use trustmebro.sh or https://kimbo128.github.io/trustmebro/ for RSA keys and certificates)'
 $Crypto = 'System.Security.Cryptography'
 $TpmProvider = New-Object "$Crypto.CngProvider"('Microsoft Platform Crypto Provider')
 $SwProvider = [System.Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider
@@ -73,7 +73,7 @@ function Get-SigningKey {
             $p.KeyUsage = [System.Security.Cryptography.CngKeyUsages]::Signing
             $k = [System.Security.Cryptography.CngKey]::Create([System.Security.Cryptography.CngAlgorithm]::ECDsaP256, $KeyName, $p)
             $store = $(if ($prov -eq $TpmProvider) { 'tpm' } else { 'os' })
-            [Console]::Error.WriteLine("aisig: created a new signing key '$KeyName' (key store: $store). Show its fingerprint with: aisig.ps1 info")
+            [Console]::Error.WriteLine("trustmebro: created a new signing key '$KeyName' (key store: $store). Show its fingerprint with: trustmebro.ps1 info")
             return @{ Key = $k; Store = $store }
         } catch { if ($prov -eq $SwProvider) { throw } }
     }
@@ -208,11 +208,13 @@ function Invoke-Verify {
         }
         $lines = $r.Before
     }
-    if ($n -eq 0) { 'No AISIG receipt found at the end of the text.'; exit 2 }
+    if ($n -eq 0) { 'No AISIG receipt found at the end of the text.'; 'So this is just "trust me bro" again.'; exit 2 }
+    ''
+    if ($allValid) { 'Verdict: legit, bro.' } else { 'Verdict: not legit, bro. See above.' }
     ''
     'Notes: time, signer, host and model are declared by the signing PC. VALID means the text is'
     'unchanged and was signed with the key above. Whether you trust that key is your decision.'
-    'Independent check without this tool: verify/index.html or the OpenSSL commands in SPEC.md, Annex B.'
+    'Independent check without this tool: https://kimbo128.github.io/trustmebro/ or the OpenSSL commands in SPEC.md, Annex B.'
     if (-not $allValid) { exit 1 }
 }
 

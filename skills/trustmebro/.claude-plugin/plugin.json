@@ -1,0 +1,11 @@
+{
+  "name": "trustmebro",
+  "displayName": "TrustMeBro",
+  "version": "1.0.0",
+  "description": "Because 'trust me bro' is not a source. Sign AI answers with an offline, self-verifiable AISIG receipt (SHA-256 and ECDSA/RSA, TPM-bound key on Windows) and verify receipts.",
+  "author": { "name": "kimbo128", "url": "https://github.com/kimbo128" },
+  "homepage": "https://kimbo128.github.io/trustmebro/",
+  "repository": "https://github.com/kimbo128/trustmebro",
+  "license": "Apache-2.0",
+  "keywords": ["signature", "provenance", "receipt", "content-authenticity", "tpm", "aisig"]
+}

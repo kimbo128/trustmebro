@@ -1,12 +1,12 @@
 {
-  "name": "aisig",
-  "description": "AISIG: signed, offline-verifiable receipts for AI answers",
+  "name": "trustmebro",
+  "description": "TrustMeBro: receipts for AI answers, because 'trust me bro' is not a source",
   "owner": { "name": "kimbo128", "url": "https://github.com/kimbo128" },
   "plugins": [
     {
-      "name": "aisig",
-      "source": "./skills/aisig",
-      "description": "Sign and verify AI answers with offline receipts",
+      "name": "trustmebro",
+      "source": "./skills/trustmebro",
+      "description": "Sign and verify AI answers with offline AISIG receipts",
       "category": "security"
     }
   ]

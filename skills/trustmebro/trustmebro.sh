@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# AISIG reference tool for Linux, macOS and Git Bash. Needs only: bash, openssl, sed, awk, tr.
+# TrustMeBro: AISIG reference tool for Linux, macOS and Git Bash. Needs only: bash, openssl, sed, awk, tr.
 # Signs AI output with a key file and verifies AISIG receipts. No network access. Spec: SPEC.md
 #
-#   aisig.sh sign   <answer-file> <model> [purpose] [prompt-file]
-#   aisig.sh verify <file-with-receipt>
-#   aisig.sh info
+#   trustmebro.sh sign   <answer-file> <model> [purpose] [prompt-file]
+#   trustmebro.sh verify <file-with-receipt>
+#   trustmebro.sh info
 #
 # The private key lives in $AISIG_HOME/key.pem (default ~/.aisig), readable only by the user.
 set -eo pipefail
@@ -15,7 +15,7 @@ KEY="$AISIG_HOME/key.pem"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
-die()    { echo "aisig: $*" >&2; exit 3; }
+die()    { echo "trustmebro: $*" >&2; exit 3; }
 sha256() { openssl dgst -sha256 -r | cut -d' ' -f1; }
 b64()    { openssl base64 -A; }
 unb64()  { openssl base64 -d -A; }
@@ -34,14 +34,14 @@ ensure_key() {
     mkdir -p "$AISIG_HOME"
     chmod 700 "$AISIG_HOME" 2>/dev/null || true
     (umask 077; openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "$KEY")
-    echo "aisig: created a new signing key $KEY. Show its fingerprint with: aisig.sh info" >&2
+    echo "trustmebro: created a new signing key $KEY. Show its fingerprint with: trustmebro.sh info" >&2
 }
 
 spki_b64() { openssl pkey -in "$KEY" -pubout -outform DER | b64; }
 
 cmd_sign() {
     local file="$1" model="$2" purpose="$3" prompt="$4"
-    [ -f "$file" ] && [ -n "$model" ] || die "usage: aisig.sh sign <answer-file> <model> [purpose] [prompt-file]"
+    [ -f "$file" ] && [ -n "$model" ] || die "usage: trustmebro.sh sign <answer-file> <model> [purpose] [prompt-file]"
     ensure_key
     {
         echo "AISIG: 1"
@@ -108,7 +108,7 @@ check_receipt() {
 
 cmd_verify() {
     local file="$1" line count end i l n=0 all_valid=1 re='^(AISIG|[a-z0-9-]+): [^[:space:]]'
-    [ -f "$file" ] || die "usage: aisig.sh verify <file-with-receipt>"
+    [ -f "$file" ] || die "usage: trustmebro.sh verify <file-with-receipt>"
     LINES_=()
     while IFS= read -r line || [ -n "$line" ]; do LINES_+=("${line%$'\r'}"); done < "$file"
     count=${#LINES_[@]}
@@ -132,11 +132,13 @@ cmd_verify() {
         printf '%s' "$INFO" | grep -E '^  (time|signer|host|model|purpose|keystore|certificate) ' || true
         count=$i
     done
-    [ "$n" -gt 0 ] || { echo "No AISIG receipt found at the end of the text."; exit 2; }
+    [ "$n" -gt 0 ] || { echo "No AISIG receipt found at the end of the text."; echo "So this is just \"trust me bro\" again."; exit 2; }
+    echo
+    if [ "$all_valid" = 1 ]; then echo "Verdict: legit, bro."; else echo "Verdict: not legit, bro. See above."; fi
     echo
     echo "Notes: time, signer, host and model are declared by the signing PC. VALID means the text is"
     echo "unchanged and was signed with the key above. Whether you trust that key is your decision."
-    echo "Independent check without this tool: verify/index.html or the OpenSSL commands in SPEC.md, Annex B."
+    echo "Independent check without this tool: https://kimbo128.github.io/trustmebro/ or the OpenSSL commands in SPEC.md, Annex B."
     [ "$all_valid" = 1 ] || exit 1
 }
 
@@ -152,5 +154,5 @@ case "${1:-}" in
     sign)   cmd_sign "${2:-}" "${3:-}" "${4:-}" "${5:-}" ;;
     verify) cmd_verify "${2:-}" ;;
     info)   cmd_info ;;
-    *)      die "usage: aisig.sh sign <answer-file> <model> [purpose] [prompt-file] | verify <file> | info" ;;
+    *)      die "usage: trustmebro.sh sign <answer-file> <model> [purpose] [prompt-file] | verify <file> | info" ;;
 esac

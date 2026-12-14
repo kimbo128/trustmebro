@@ -9,7 +9,7 @@ OUT=tests/out; rm -rf "$OUT"; mkdir -p "$OUT"
 FAILED=0
 HAVE_PS=0; command -v powershell >/dev/null 2>&1 && HAVE_PS=1
 HAVE_NODE=0; command -v node >/dev/null 2>&1 && HAVE_NODE=1
-ps1() { powershell -NoProfile -ExecutionPolicy Bypass -File skills/aisig/aisig.ps1 "$@"; }
+ps1() { powershell -NoProfile -ExecutionPolicy Bypass -File skills/trustmebro/trustmebro.ps1 "$@"; }
 results() { grep -o '^Receipt [0-9]* (counted from the end): [A-Z]*' | sed 's/.*: //' | tr '\n' ' ' | sed 's/ $//'; }
 check() {  # name, file, expected
     if [ "$3" = "$4" ]; then echo "ok   $1  $2: $4"; else echo "FAIL $1  $2: got '$4', expected '$3'"; FAILED=1; fi
@@ -18,7 +18,7 @@ check() {  # name, file, expected
 echo "== Test vectors"
 while read -r file expected; do
     case "$file" in ''|'#'*) continue ;; esac
-    check bash "$file" "$expected" "$(bash skills/aisig/aisig.sh verify "test-vectors/$file" | results)"
+    check bash "$file" "$expected" "$(bash skills/trustmebro/trustmebro.sh verify "test-vectors/$file" | results)"
     if [ "$HAVE_PS" = 1 ]; then
         got=$(ps1 verify -File "test-vectors/$file" | tr -d '\r' | results)
         # The PowerShell tool verifies P-256 keys only; RSA receipts are reported as MALFORMED (unsupported key type).
@@ -32,16 +32,16 @@ echo "== Cross-checks"
 # Non-ASCII on purpose: several scripts, emoji, CRLF and trailing spaces in the content, non-ASCII in a field.
 printf 'Grüezi! Die Prüfung von Charge 24-117 ergibt 99.2 %%.\r\nDas liegt innerhalb der Spezifikation 98.0–102.0 %%.  \r\n批次合格。 الدفعة مطابقة. Партия соответствует. बैच पास। ✅🧪\r\n' > "$OUT/answer.md"
 PURPOSE='Prüfung 検証 تحقق проверка ✅'
-AISIG_HOME="$OUT/home" bash skills/aisig/aisig.sh sign "$OUT/answer.md" test-model "$PURPOSE" > "$OUT/r-bash.txt"
+AISIG_HOME="$OUT/home" bash skills/trustmebro/trustmebro.sh sign "$OUT/answer.md" test-model "$PURPOSE" > "$OUT/r-bash.txt"
 { cat "$OUT/answer.md"; echo; cat "$OUT/r-bash.txt"; } > "$OUT/signed-bash.md"
-check bash "sign(bash)->verify(bash)" VALID "$(bash skills/aisig/aisig.sh verify "$OUT/signed-bash.md" | results)"
+check bash "sign(bash)->verify(bash)" VALID "$(bash skills/trustmebro/trustmebro.sh verify "$OUT/signed-bash.md" | results)"
 [ "$HAVE_NODE" = 1 ] && check web "sign(bash)->verify(web)" "$OUT/signed-bash.md: VALID" "$(node tests/web-core.test.mjs "$OUT/signed-bash.md")"
 if [ "$HAVE_PS" = 1 ]; then
     check ps1 "sign(bash)->verify(ps1)" VALID "$(ps1 verify -File "$OUT/signed-bash.md" | tr -d '\r' | results)"
     ps1 sign -File "$OUT/answer.md" -Model test-model -Purpose "$PURPOSE" -KeyName AISIG-selftest | tr -d '\r' > "$OUT/r-ps1.txt"
     { cat "$OUT/answer.md"; echo; cat "$OUT/r-ps1.txt"; } > "$OUT/signed-ps1.md"
     check ps1 "sign(ps1)->verify(ps1)" VALID "$(ps1 verify -File "$OUT/signed-ps1.md" | tr -d '\r' | results)"
-    check bash "sign(ps1)->verify(bash)" VALID "$(bash skills/aisig/aisig.sh verify "$OUT/signed-ps1.md" | results)"
+    check bash "sign(ps1)->verify(bash)" VALID "$(bash skills/trustmebro/trustmebro.sh verify "$OUT/signed-ps1.md" | results)"
     [ "$HAVE_NODE" = 1 ] && check web "sign(ps1)->verify(web)" "$OUT/signed-ps1.md: VALID" "$(node tests/web-core.test.mjs "$OUT/signed-ps1.md")"
     # remove the temporary test key again
     powershell -NoProfile -Command 'foreach ($p in (New-Object System.Security.Cryptography.CngProvider("Microsoft Platform Crypto Provider")), [System.Security.Cryptography.CngProvider]::MicrosoftSoftwareKeyStorageProvider) { if ([System.Security.Cryptography.CngKey]::Exists("AISIG-selftest", $p)) { [System.Security.Cryptography.CngKey]::Open("AISIG-selftest", $p).Delete() } }'
