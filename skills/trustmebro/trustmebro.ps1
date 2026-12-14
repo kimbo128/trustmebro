@@ -6,9 +6,14 @@
   No network access. Specification: SPEC.md
 
 .EXAMPLE
-  .\trustmebro.ps1 sign   -File answer.md -Model claude-opus-5-5
-  .\trustmebro.ps1 verify -File answer-with-receipt.md
+  .\trustmebro.ps1 sign   -File answer.md -Model claude-opus-5-5 [-Chain] [-Out signed.md]
+  .\trustmebro.ps1 verify -File answer-with-receipt.md [more files ...]
   .\trustmebro.ps1 info
+
+  -Chain  adds seq/prev so that receipts form a hash chain (SPEC section 11.2). The state file
+          %LOCALAPPDATA%\AISIG\<key name>.chain stores the key fingerprint, the last seq and the
+          hash of its signing input. Never any content.
+  -Out    also writes the answer followed by its receipt to this file (must not exist yet).
 #>
 param(
     [Parameter(Mandatory = $true, Position = 0)]
@@ -18,7 +23,11 @@ param(
     [string]$Model,
     [string]$Purpose,
     [string]$PromptFile,
-    [string]$KeyName = "AISIG-$env:USERNAME"
+    [switch]$Chain,
+    [string]$Out,
+    [string]$KeyName = "AISIG-$env:USERNAME",
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$MoreFiles
 )
 
 $ErrorActionPreference = 'Stop'
@@ -119,8 +128,22 @@ function ConvertFrom-DerSignature([byte[]]$Der) {
 function Invoke-Sign {
     if (-not $File) { throw 'sign needs -File <answer file>' }
     if (-not $Model) { throw 'sign needs -Model <model id>' }
+    if ($MoreFiles) { throw "unexpected arguments: $MoreFiles" }
+    $outPath = $null
+    if ($Out) {
+        $outPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
+        if (Test-Path -LiteralPath $outPath) { throw "$Out already exists, not overwriting it" }
+    }
+    $text = Read-Utf8File $File
     $k = Get-SigningKey
     $spki = Get-Spki $k.Key
+    $fpr = Get-Hex (Get-Sha256 $spki)
+    $seq = 1; $prev = $null
+    $state = Join-Path $env:LOCALAPPDATA "AISIG\$KeyName.chain"
+    if ($Chain -and (Test-Path -LiteralPath $state)) {
+        $parts = @(([System.IO.File]::ReadAllText($state)).Trim() -split ' ')
+        if ($parts.Count -eq 3 -and $parts[0] -eq $fpr) { $seq = [int64]$parts[1] + 1; $prev = $parts[2] }
+    }
     $lines = New-Object System.Collections.Generic.List[string]
     $lines.Add('AISIG: 1')
     $lines.Add('time: ' + [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))
@@ -129,16 +152,25 @@ function Invoke-Sign {
     $lines.Add("model: $Model")
     if ($Purpose) { $lines.Add("purpose: $Purpose") }
     if ($PromptFile) { $lines.Add('prompt-sha256: ' + (Get-TextHash (Read-Utf8File $PromptFile))) }
-    $lines.Add('content-sha256: ' + (Get-TextHash (Read-Utf8File $File)))
+    if ($Chain) { $lines.Add("seq: $seq") }
+    if ($prev) { $lines.Add("prev: $prev") }
+    $lines.Add('content-sha256: ' + (Get-TextHash $text))
     $lines.Add('keystore: ' + $k.Store)
     $lines.Add('pubkey: ' + [Convert]::ToBase64String($spki))
     $data = $Utf8.GetBytes((($lines | ForEach-Object { "$_`n" }) -join ''))
     $ecdsa = New-Object System.Security.Cryptography.ECDsaCng($k.Key)
     $raw = $ecdsa.SignData($data, [System.Security.Cryptography.HashAlgorithmName]::SHA256)
     $lines.Add('sig: ' + [Convert]::ToBase64String((ConvertTo-DerSignature $raw)))
-    '```aisig'
-    $lines
-    '```'
+    $block = @('```aisig') + $lines + @('```')
+    if ($outPath) {
+        [System.IO.File]::WriteAllText($outPath, $text.TrimEnd("`r", "`n") + "`n`n" + ($block -join "`n") + "`n", $Utf8)
+        [Console]::Error.WriteLine("trustmebro: wrote $Out")
+    }
+    if ($Chain) {
+        [void](New-Item -ItemType Directory -Force -Path (Split-Path $state))
+        [System.IO.File]::WriteAllText($state, "$fpr $seq $(Get-Hex (Get-Sha256 $data))`n")
+    }
+    $block
 }
 
 function Find-Receipt([string[]]$Lines) {
@@ -187,28 +219,65 @@ function Test-Receipt($Receipt) {
     }
     $hash = Get-TextHash ($Receipt.Before -join "`n")
     $result = $(if ($hash -eq $map['content-sha256']) { 'VALID' } else { 'ALTERED' })
-    return @{ Result = $result; Map = $map; Fingerprint = $fpr }
+    return @{ Result = $result; Map = $map; Fingerprint = $fpr; Sih = (Get-Hex (Get-Sha256 $signed)) }
+}
+
+# SPEC section 11.3
+function Get-ChainStatus($Entries) {
+    $seen = @{}
+    $unique = @($Entries | Where-Object { $key = "$($_.Fpr) $($_.Seq) $($_.Prev) $($_.Sih)"; if ($seen[$key]) { $false } else { $seen[$key] = $true; $true } })
+    foreach ($g in @($unique | Group-Object Fpr | Sort-Object Name)) {
+        if ($g.Count -lt 2) { continue }
+        $items = @($g.Group | Sort-Object { [int64]$_.Seq })
+        $status = ''; $missing = New-Object System.Collections.Generic.List[string]
+        for ($i = 1; $i -lt $items.Count; $i++) {
+            $a = [int64]$items[$i - 1].Seq; $b = [int64]$items[$i].Seq
+            if ($b -eq $a) { if (-not $status) { $status = "BROKEN (seq $b appears twice)" } }
+            elseif ($b -eq $a + 1) { if ($items[$i].Prev -ne $items[$i - 1].Sih -and -not $status) { $status = "BROKEN (prev of seq $b does not match seq $a)" } }
+            else { for ($m = $a + 1; $m -lt $b; $m++) { $missing.Add([string]$m) } }
+        }
+        if (-not $status) {
+            $status = $(if ($missing.Count) { "INCOMPLETE (missing seq $($missing -join ', '))" } else { "COMPLETE (seq $($items[0].Seq)-$($items[-1].Seq))" })
+        }
+        "Chain $($g.Name.Substring(0, 16)): $status"
+    }
 }
 
 function Invoke-Verify {
-    if (-not $File) { throw 'verify needs -File <text with receipt>' }
-    $lines = (Read-Utf8File $File).Replace("`r", '').Split("`n")
+    if (-not $File) { throw 'verify needs -File <text with receipt> [more files]' }
+    $files = @($File) + @($MoreFiles | Where-Object { $_ })
     $n = 0
     $allValid = $true
-    while ($true) {
-        $r = Find-Receipt $lines
-        if (-not $r) { break }
-        $n++
-        $t = Test-Receipt $r
-        if ($t.Result -ne 'VALID') { $allValid = $false }
-        "Receipt $n (counted from the end): $($t.Result)"
-        if ($t.Contains('Fingerprint')) { "  key fingerprint : $($t.Fingerprint)" }
-        foreach ($k in 'time', 'signer', 'host', 'model', 'purpose', 'keystore') {
-            if ($t.Map.Contains($k)) { '  {0,-16}: {1}' -f $k, $t.Map[$k] }
+    $entries = New-Object System.Collections.Generic.List[object]
+    foreach ($path in $files) {
+        if ($files.Count -gt 1) { "File: $path" }
+        $lines = (Read-Utf8File $path).Replace("`r", '').Split("`n")
+        $nf = 0
+        while ($true) {
+            $r = Find-Receipt $lines
+            if (-not $r) { break }
+            $n++; $nf++
+            $t = Test-Receipt $r
+            if ($t.Result -ne 'VALID') { $allValid = $false }
+            "Receipt $nf (counted from the end): $($t.Result)"
+            if ($t.Contains('Fingerprint')) { "  key fingerprint : $($t.Fingerprint)" }
+            foreach ($k in 'time', 'signer', 'host', 'model', 'purpose', 'seq', 'keystore') {
+                if ($t.Map.Contains($k)) { '  {0,-16}: {1}' -f $k, $t.Map[$k] }
+            }
+            if ($t.Contains('Sih') -and $t.Map.Contains('seq') -and $t.Map['seq'] -match '^[1-9][0-9]*$') {
+                $entries.Add([pscustomobject]@{ Fpr = $t.Fingerprint; Seq = $t.Map['seq']; Prev = $(if ($t.Map.Contains('prev')) { $t.Map['prev'] } else { '-' }); Sih = $t.Sih })
+            }
+            $lines = $r.Before
         }
-        $lines = $r.Before
+        if ($nf -eq 0) { 'No AISIG receipt found at the end of the text.'; $allValid = $false }
     }
-    if ($n -eq 0) { 'No AISIG receipt found at the end of the text.'; 'Bro forgot the receipt.'; exit 2 }
+    if ($n -eq 0) { 'Bro forgot the receipt.'; exit 2 }
+    $chains = @(Get-ChainStatus $entries)
+    if ($chains.Count) {
+        ''
+        $chains
+        if (@($chains | Where-Object { $_ -notmatch ': COMPLETE' }).Count) { $allValid = $false }
+    }
     ''
     if ($allValid) { 'Verdict: legit, bro.' } else { 'Verdict: something is off, bro. See above.' }
     ''

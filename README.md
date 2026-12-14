@@ -86,6 +86,25 @@ you get **✅ Legit, bro.** Now change "far too narrow" to "totally visible" and
 | `INVALID` | 🚨 Fake bro alert. | The receipt itself was forged or tampered with. |
 | `MALFORMED` | 🫠 Bro, that's not even a receipt. | Damaged, incomplete or unsupported. |
 
+## Three ways to sign
+
+| You say | What happens |
+|---|---|
+| *"Trust me bro?"* after an answer | **After the fact.** Chat messages can't be edited, so the AI sends a signed copy of its previous answer, word for word. |
+| *"Answer X and sign it."* | **Right away.** The answer arrives with its receipt. |
+| *"Bro mode on."* | **Every answer, chained.** Each receipt carries a number and the hash of the one before (`seq`, `prev`). Drop an answer, and the gap shows. Rewrite one, and the chain breaks. *"Bro mode off"* ends it. |
+
+Long answers go into a file (`signed-<time>.md`) instead of flooding the chat, and the agent verifies every receipt
+before it shows it to you. Bro checks his own receipts.
+
+Check a whole session at once, and the verifier also checks the chain:
+
+```text
+Chain 2f9c4b1a7d0e3c55: COMPLETE (seq 1-12)        🔗 Chain complete, bro.
+Chain 2f9c4b1a7d0e3c55: INCOMPLETE (missing seq 7)  🕳️ Receipts are missing, bro.
+Chain 2f9c4b1a7d0e3c55: BROKEN (seq 4 appears twice) ⛓️‍💥 Somebody rewrote history, bro.
+```
+
 ## Install
 
 TrustMeBro is an open [Agent Skill](https://agentskills.io), so it works with any agent that supports skills:
@@ -102,6 +121,7 @@ Then just ask:
 
 > *"Is the Great Wall visible from space? Sign the answer."*
 > *"Trust me bro?"* (after any answer, to get a receipt)
+> *"Bro mode on."* (signs every answer from now on, chained)
 > *"Check this text."* (followed by a text that ends with an `aisig` block)
 
 No dependencies beyond your operating system:
@@ -122,7 +142,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File skills/trustmebro/trustmebro
 # Linux / macOS (Bash + OpenSSL, key in ~/.aisig)
 bash skills/trustmebro/trustmebro.sh sign   answer.md claude-opus-5-5
 bash skills/trustmebro/trustmebro.sh verify signed.md
+
+# Bro mode: chained receipts, written to a file
+bash skills/trustmebro/trustmebro.sh sign --chain --out signed-1.md answer.md claude-opus-5-5
+bash skills/trustmebro/trustmebro.sh verify signed-*.md
 ```
+
+On Windows the switches are `-Chain` and `-Out <file>`, and `verify` takes several files too.
 
 ### In the browser
 
