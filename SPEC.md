@@ -2,7 +2,7 @@
 
 **Version:** 1 (Draft 0.1)
 **Date:** 2026-12-11
-**Status:** Working draft. Not yet stable. "AISIG" is a working title; the name has not been checked for conflicts.
+**Status:** Working draft. Not yet stable. AISIG is the name of the format. Its reference implementation is **TrustMeBro** (https://github.com/kimbo128/trustmebro).
 **License:** Specification text CC BY 4.0, reference code Apache-2.0.
 
 ---
@@ -424,10 +424,10 @@ openssl dgst -sha256 -verify pub.pem -signature sig.der signing-input.txt
 
 **Windows PowerShell** can do the same with built-in .NET classes: `SHA256`, `ECDsa` / `RSA`, and certificates from the Windows certificate store or a smart card via `X509Certificate2`. Note that .NET produces ECDSA signatures as raw `r||s` (64 bytes). They MUST be converted to DER before being written to `sig`.
 
-**Reference implementations** in this repository:
+**Reference implementations** in this repository (TrustMeBro):
 
-- `skills/aisig/aisig.ps1`: Windows, signs with a non-exportable key in the TPM (falls back to the OS key store), and verifies.
-- `skills/aisig/aisig.sh`: Linux, macOS and Git Bash, uses OpenSSL, signs with a key file, and verifies.
+- `skills/trustmebro/trustmebro.ps1`: Windows, signs with a non-exportable key in the TPM (falls back to the OS key store), and verifies.
+- `skills/trustmebro/trustmebro.sh`: Linux, macOS and Git Bash, uses OpenSSL, signs with a key file, and verifies.
 - `verify/index.html`: verifies in any browser, offline, with no installation.
 
 ---
