@@ -300,7 +300,13 @@ The first receipt is created by the AI system and covers the output. The second 
 
 ### 11.2 Sequences
 
-With `seq` and `prev`, all receipts of one key form a hash chain. A missing, inserted or reordered receipt becomes visible to anyone holding several receipts of the chain. This supports completeness requirements (Annex C) without storing any content.
+With `seq` and `prev`, all receipts of one key form a hash chain. Someone who holds several receipts of the chain can see a gap in the numbers, or two receipts that claim the same number. These fields are optional; the reference tools do not create them.
+
+Notes for implementations that use them (informative):
+
+- Two receipts from one key with the same `seq` show that either several writers used the key without coordination, or the key holder signed alternative versions. A verifier cannot tell which. It SHOULD report the fact neutrally, for example "two receipts claim seq 4 from this key", not as tampering.
+- Writers that sign in parallel SHOULD either allocate sequence numbers atomically, for example with a lock, or keep separate sequences. A later minor version may add a signed chain identifier for this (Annex E). Until then, separate keys give separate sequences.
+- A recipient who sees only one receipt per number cannot detect alternative versions. A countersignature (§11.1) that records the highest `seq` the reviewer has seen for that key would let recipients compare what they saw. This is a candidate extension, not part of version 1.
 
 ---
 
@@ -321,7 +327,7 @@ With `seq` and `prev`, all receipts of one key form a hash chain. A missing, ins
 
 **Further considerations:**
 
-- *Multiple versions:* A key holder can sign several alternative outputs and later show only one. `seq` / `prev` make this detectable when the chain is inspected.
+- *Multiple versions:* A key holder can sign several alternative outputs and later show only one. Each receipt verifies on its own. `seq` / `prev` (§11.2) reveal this only to someone who holds two receipts that claim the same number, and the reference tools do not create them. Otherwise, detecting withheld versions is the job of the record-keeping system, for example an audit trail that stores every signed output.
 - *Key protection:* The security of all receipts depends on the private key. Use non-exportable keys where possible (§7).
 - *Copying errors:* Rendered or reformatted text produces ALTERED. This is the expected result whenever bytes changed. It is not a weakness of the signature.
 - *Long-term validity:* SHA-256, ECDSA P-256 and RSA-2048 are expected to remain secure for many years, but not forever. Archives with very long retention SHOULD re-protect receipts with newer mechanisms in time, for example archive timestamps (RFC 4998) or a later AISIG version.
@@ -441,7 +447,7 @@ openssl dgst -sha256 -verify pub.pem -signature sig.der signing-input.txt
 | Contemporaneous | `time` from a controlled system clock, set at the moment of signing |
 | Original | `content-sha256` binds the exact output; `source` binds the inputs it relied on |
 | Accurate | Any change is detected (ALTERED / INVALID) |
-| Complete | `seq` / `prev` reveal missing receipts; countersignatures record review |
+| Complete | Provided by the record-keeping system, for example an audit trail that keeps every signed output. AISIG adds countersignatures that record review; optional `seq` / `prev` (§11.2) can reveal gaps to someone who holds several receipts. |
 | Consistent | One format, deterministic normalization, test vectors |
 | Enduring / Available | Self-contained, offline-verifiable receipts. **Storage of the output itself remains the responsibility of the record-keeping system.** |
 
